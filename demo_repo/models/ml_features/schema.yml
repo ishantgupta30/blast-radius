@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: feature_trip_duration
+    columns:
+      - name: trip_id
+        data_type: bigint
+      - name: trip_distance
+        data_type: double
+      - name: passenger_count
+        data_type: integer
+      - name: label_trip_duration_minutes
+        data_type: double

@@ -1,0 +1,11 @@
+# Demo-only profile. Uses DuckDB so the demo dbt project runs with zero
+# external infrastructure (no warehouse credentials needed) — this file is
+# for local/CI demo purposes only and is not intended as a production
+# profile template.
+blast_radius_demo:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: 'blast_radius_demo.duckdb'
+      threads: 4

@@ -1,0 +1,17 @@
+*.duckdb
+*.egg-info/
+*.log
+*.py[cod]
+.DS_Store
+.eggs/
+.env
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.user.yml
+.venv/
+__pycache__/
+build/
+dist/
+node_modules/
+venv/

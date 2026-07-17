@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v11.json",
+    "project_name": "blast_radius_demo"
+  },
+  "nodes": {
+    "model.blast_radius_demo.stg_taxi_trips": {
+      "resource_type": "model",
+      "name": "stg_taxi_trips",
+      "columns": {
+        "trip_id": {"name": "trip_id", "data_type": "bigint"},
+        "pickup_datetime": {"name": "pickup_datetime", "data_type": "timestamp"},
+        "dropoff_datetime": {"name": "dropoff_datetime", "data_type": "timestamp"},
+        "trip_distance": {"name": "trip_distance", "data_type": "double"},
+        "fare_amount": {"name": "fare_amount", "data_type": "double"},
+        "passenger_count": {"name": "passenger_count", "data_type": "integer"}
+      }
+    },
+    "model.blast_radius_demo.trip_duration_model": {
+      "resource_type": "model",
+      "name": "trip_duration_model",
+      "columns": {
+        "trip_id": {"name": "trip_id", "data_type": "bigint"},
+        "pickup_datetime": {"name": "pickup_datetime", "data_type": "timestamp"},
+        "dropoff_datetime": {"name": "dropoff_datetime", "data_type": "timestamp"},
+        "trip_distance": {"name": "trip_distance", "data_type": "double"},
+        "fare_amount": {"name": "fare_amount", "data_type": "double"},
+        "passenger_count": {"name": "passenger_count", "data_type": "integer"},
+        "trip_duration_minutes": {"name": "trip_duration_minutes", "data_type": "double"}
+      }
+    },
+    "model.blast_radius_demo.daily_revenue_dashboard_source": {
+      "resource_type": "model",
+      "name": "daily_revenue_dashboard_source",
+      "columns": {
+        "trip_date": {"name": "trip_date", "data_type": "date"},
+        "total_revenue": {"name": "total_revenue", "data_type": "double"},
+        "avg_trip_duration_minutes": {"name": "avg_trip_duration_minutes", "data_type": "double"},
+        "trip_count": {"name": "trip_count", "data_type": "bigint"}
+      }
+    },
+    "model.blast_radius_demo.feature_trip_duration": {
+      "resource_type": "model",
+      "name": "feature_trip_duration",
+      "columns": {
+        "trip_id": {"name": "trip_id", "data_type": "bigint"},
+        "trip_distance": {"name": "trip_distance", "data_type": "double"},
+        "passenger_count": {"name": "passenger_count", "data_type": "integer"},
+        "label_trip_duration_minutes": {"name": "label_trip_duration_minutes", "data_type": "double"}
+      }
+    }
+  }
+}

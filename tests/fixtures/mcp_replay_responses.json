@@ -1,0 +1,32 @@
+{
+  "_note": "These are hand-authored, schema-accurate stand-ins for DataHub GraphQL responses, shaped exactly like the real API (see agent/datahub_client.py docstrings for the queries they answer). They are NOT captured from a live DataHub instance. scripts/record_evidence.py labels any manifest built from these as 'label: replay' and will automatically switch to 'label: live' and use real HTTP responses instead, with zero code changes, the moment DATAHUB_GMS_URL and DATAHUB_TOKEN point at a real, ingested DataHub instance.",
+  "resolve_urn": {
+    "request": {"operation": "search", "variables": {"input": {"type": "DATASET", "query": "trip_duration_model", "start": 0, "count": 1}}},
+    "response": {"search": {"searchResults": [{"entity": {"urn": "urn:li:dataset:(urn:li:dataPlatform:dbt,blast_radius_demo.marts.trip_duration_model,PROD)"}}]}}
+  },
+  "get_downstream_lineage": {
+    "request": {"operation": "lineage", "variables": {"urn": "urn:li:dataset:(urn:li:dataPlatform:dbt,blast_radius_demo.marts.trip_duration_model,PROD)", "input": {"direction": "DOWNSTREAM", "start": 0, "count": 50, "maxHops": 2}}},
+    "response": {
+      "dataset": {
+        "lineage": {
+          "entities": [
+            {"degree": 1, "entity": {"urn": "urn:li:dataset:(urn:li:dataPlatform:dbt,blast_radius_demo.marts.daily_revenue_dashboard_source,PROD)", "type": "DATASET", "name": "daily_revenue_dashboard_source"}},
+            {"degree": 1, "entity": {"urn": "urn:li:mlFeature:(blast_radius_demo,feature_trip_duration)", "type": "MLFEATURE", "name": "feature_trip_duration"}}
+          ]
+        }
+      }
+    }
+  },
+  "get_owners": {
+    "request": {"operation": "owners", "variables": {"urn": "urn:li:dataset:(urn:li:dataPlatform:dbt,blast_radius_demo.marts.daily_revenue_dashboard_source,PROD)"}},
+    "response": {"dataset": {"ownership": {"owners": [{"owner": {"username": "alice"}}]}}}
+  },
+  "get_existing_assertions": {
+    "request": {"operation": "assertions", "variables": {"urn": "urn:li:dataset:(urn:li:dataPlatform:dbt,blast_radius_demo.marts.daily_revenue_dashboard_source,PROD)"}},
+    "response": {"dataset": {"assertions": {"assertions": []}}}
+  },
+  "apply_tag": {
+    "request": {"operation": "ingestProposal", "aspectName": "globalTags", "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:dbt,blast_radius_demo.marts.daily_revenue_dashboard_source,PROD)"},
+    "response": {"status": 200, "body": {"value": "urn:li:dataset:(urn:li:dataPlatform:dbt,blast_radius_demo.marts.daily_revenue_dashboard_source,PROD)"}}
+  }
+}

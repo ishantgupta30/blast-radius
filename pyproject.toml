@@ -1,0 +1,25 @@
+[project]
+name = "blast-radius"
+version = "0.1.0"
+description = "A CI agent that computes the downstream blast radius of dbt/SQL schema changes using DataHub's lineage graph, and writes the finding back into DataHub."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "langgraph>=0.2.0",
+    "anthropic>=0.34.0",
+    "requests>=2.31.0",
+    "sqlglot>=25.0.0",
+    "pydantic>=2.6.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"

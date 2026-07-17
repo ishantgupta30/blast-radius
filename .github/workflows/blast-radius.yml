@@ -1,0 +1,81 @@
+name: Blast Radius
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  # A separate trigger clears risk tags once the PR is merged or closed,
+  # so DataHub never shows stale risk after the underlying change lands
+  # (or is abandoned).
+  pull_request_target:
+    types: [closed]
+
+jobs:
+  analyze:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate before/after dbt manifests
+        run: |
+          pip install dbt-core dbt-duckdb
+          git worktree add /tmp/base-ref ${{ github.event.pull_request.base.sha }}
+          (cd /tmp/base-ref/demo_repo && dbt parse --profiles-dir . --target dev)
+          (cd demo_repo && dbt parse --profiles-dir . --target dev)
+          cp /tmp/base-ref/demo_repo/target/manifest.json /tmp/manifest_before.json
+          cp demo_repo/target/manifest.json /tmp/manifest_after.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Blast Radius
+        run: pip install -r requirements.txt
+
+      - name: Run Blast Radius
+        env:
+          DATAHUB_GMS_URL: ${{ secrets.DATAHUB_GMS_URL }}
+          DATAHUB_TOKEN: ${{ secrets.DATAHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -m action.src.entrypoint \
+            --before-manifest /tmp/manifest_before.json \
+            --after-manifest /tmp/manifest_after.json \
+            --repo "${{ github.repository }}" \
+            --pr-number "${{ github.event.pull_request.number }}"
+
+  resolve_on_merge:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Generate before/after dbt manifests
+        run: |
+          pip install dbt-core dbt-duckdb
+          git worktree add /tmp/base-ref ${{ github.event.pull_request.base.sha }}
+          (cd /tmp/base-ref/demo_repo && dbt parse --profiles-dir . --target dev)
+          (cd demo_repo && dbt parse --profiles-dir . --target dev)
+          cp /tmp/base-ref/demo_repo/target/manifest.json /tmp/manifest_before.json
+          cp demo_repo/target/manifest.json /tmp/manifest_after.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Resolve risk tags
+        env:
+          DATAHUB_GMS_URL: ${{ secrets.DATAHUB_GMS_URL }}
+          DATAHUB_TOKEN: ${{ secrets.DATAHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -m action.src.entrypoint \
+            --before-manifest /tmp/manifest_before.json \
+            --after-manifest /tmp/manifest_after.json \
+            --repo "${{ github.repository }}" \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --resolve

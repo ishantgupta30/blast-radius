@@ -1,0 +1,16 @@
+{
+  "name": "datahub-blast-radius",
+  "version": "0.1.0",
+  "description": "Computes the downstream blast radius of a proposed schema/column change using DataHub's lineage graph, classifies risk per downstream asset, and optionally writes the finding back to DataHub.",
+  "entrypoint": {
+    "type": "python-function",
+    "module": "agent.graph",
+    "function": "run",
+    "signature": "run(changed_model: agent.models.ChangedModel, datahub_client: agent.datahub_client.DataHubClient, pr_url: str = '', repo: str = '', write_back: bool = True) -> dict"
+  },
+  "required_env": ["DATAHUB_GMS_URL", "DATAHUB_TOKEN"],
+  "optional_env": ["ANTHROPIC_API_KEY"],
+  "tags": ["lineage", "impact-analysis", "ci", "data-quality", "ml-lineage"],
+  "maintainers": ["Blast Radius Contributors"],
+  "license": "Apache-2.0"
+}

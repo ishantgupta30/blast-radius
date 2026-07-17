@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: stg_taxi_trips
+    columns:
+      - name: trip_id
+        data_type: bigint
+      - name: pickup_datetime
+        data_type: timestamp
+      - name: dropoff_datetime
+        data_type: timestamp
+      - name: trip_distance
+        data_type: double
+      - name: fare_amount
+        data_type: double
+      - name: passenger_count
+        data_type: integer

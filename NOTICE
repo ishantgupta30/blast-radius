@@ -1,0 +1,10 @@
+Blast Radius
+Copyright 2026 Blast Radius Contributors
+
+This product includes software developed as an independent, third-party
+integration with DataHub (https://datahubproject.io), an Apache-2.0-licensed
+open-source metadata platform maintained by the DataHub project
+(datahub-project/datahub). Blast Radius is not an official DataHub product
+and is not endorsed by the DataHub project; it is a client application that
+reads from and writes to a DataHub instance via DataHub's public MCP Server,
+GraphQL/REST APIs, and the `acryl-datahub` Python SDK.

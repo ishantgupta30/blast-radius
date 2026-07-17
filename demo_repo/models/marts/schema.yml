@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: trip_duration_model
+    columns:
+      - name: trip_id
+        data_type: bigint
+      - name: pickup_datetime
+        data_type: timestamp
+      - name: dropoff_datetime
+        data_type: timestamp
+      - name: trip_distance
+        data_type: double
+      - name: fare_amount
+        data_type: double
+      - name: passenger_count
+        data_type: integer
+      - name: duration_min
+        data_type: double
+  - name: daily_revenue_dashboard_source
+    columns:
+      - name: trip_date
+        data_type: date
+      - name: total_revenue
+        data_type: double
+      - name: avg_trip_duration_minutes
+        data_type: double
+      - name: trip_count
+        data_type: bigint

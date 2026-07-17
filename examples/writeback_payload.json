@@ -1,0 +1,35 @@
+{
+  "tag": {
+    "entity_urn": "urn:li:dataset:(urn:li:dataPlatform:dbt,blast_radius_demo.marts.daily_revenue_dashboard_source,PROD)",
+    "aspect_name": "globalTags",
+    "aspect": {
+      "tags": [
+        {
+          "tag": "urn:li:tag:blast_radius:at_risk:breaking",
+          "context": "blast-radius"
+        }
+      ]
+    },
+    "dry_run": true
+  },
+  "structured_property": {
+    "entity_urn": "urn:li:dataset:(urn:li:dataPlatform:dbt,blast_radius_demo.marts.daily_revenue_dashboard_source,PROD)",
+    "aspect_name": "structuredProperties",
+    "aspect": {
+      "properties": [
+        {
+          "propertyUrn": "urn:li:structuredProperty:blastRadius.riskAssessment",
+          "values": [
+            {
+              "prUrl": "https://github.com/blast-radius-org/demo-analytics/pull/42",
+              "riskLevel": "BREAKING",
+              "detectedAt": "2026-07-17T16:21:18.621031+00:00",
+              "sourceRepo": "blast-radius-org/demo-analytics"
+            }
+          ]
+        }
+      ]
+    },
+    "dry_run": true
+  }
+}

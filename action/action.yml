@@ -1,0 +1,63 @@
+name: "Blast Radius"
+description: "Computes the downstream blast radius of a dbt/SQL schema change against DataHub's lineage graph, blocks merge on breaking changes, and writes the risk finding back to DataHub."
+author: "Blast Radius Contributors"
+branding:
+  icon: "alert-triangle"
+  color: "orange"
+
+inputs:
+  datahub_gms_url:
+    description: "Base URL of the DataHub GMS instance (e.g. https://your-datahub.acryl.io)."
+    required: true
+  datahub_token:
+    description: "DataHub personal access token with read + write (tag/property) permissions."
+    required: true
+  anthropic_api_key:
+    description: "Anthropic API key, used only to draft human-readable explanations. If unset, deterministic template text is used instead."
+    required: false
+  github_token:
+    description: "GitHub token used to post the PR comment and set the check status."
+    required: true
+  before_manifest_path:
+    description: "Path to the dbt manifest.json from the PR's base ref."
+    required: true
+  after_manifest_path:
+    description: "Path to the dbt manifest.json from the PR's head ref."
+    required: true
+  resolve:
+    description: "If 'true', clear previously-applied risk tags instead of applying new ones (use on PR merge/close)."
+    required: false
+    default: "false"
+
+outputs:
+  risk_level:
+    description: "The highest risk level found: BREAKING, RISKY, or SAFE."
+  report_url:
+    description: "URL of the PR comment containing the full Impact Report."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - name: Install dependencies
+      shell: bash
+      run: pip install -r ${{ github.action_path }}/../requirements.txt
+    - name: Run Blast Radius
+      shell: bash
+      env:
+        DATAHUB_GMS_URL: ${{ inputs.datahub_gms_url }}
+        DATAHUB_TOKEN: ${{ inputs.datahub_token }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic_api_key }}
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+      run: |
+        RESOLVE_FLAG=""
+        if [ "${{ inputs.resolve }}" = "true" ]; then RESOLVE_FLAG="--resolve"; fi
+        python -m action.src.entrypoint \
+          --before-manifest "${{ inputs.before_manifest_path }}" \
+          --after-manifest "${{ inputs.after_manifest_path }}" \
+          --repo "${{ github.repository }}" \
+          --pr-number "${{ github.event.pull_request.number }}" \
+          $RESOLVE_FLAG
