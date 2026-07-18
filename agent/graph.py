@@ -18,7 +18,7 @@ from langgraph.graph import END, StateGraph
 
 from agent.classify import classify_impact
 from agent.datahub_client import DataHubClient
-from agent.models import ChangedModel, DownstreamAsset, ImpactReport
+from agent.models import ChangedModel, ColumnChangeType, DownstreamAsset, ImpactReport
 from agent.writeback import apply_risk_tags
 
 
@@ -47,8 +47,24 @@ def _node_fetch_lineage_and_owners(state: GraphState) -> GraphState:
     client: DataHubClient = state["datahub_client"]
     changed_model = state["changed_model"]
     assets = client.get_downstream_lineage(changed_model.dataset_urn)
+
+    # Column names that matter for classification: the "old" name for
+    # REMOVED/RENAMED columns (since that's what a consumer would still be
+    # selecting), and the current name for TYPE_CHANGED columns.
+    relevant_names = set()
+    for c in changed_model.changed_columns:
+        if c.change_type == ColumnChangeType.REMOVED:
+            relevant_names.add(c.name)
+        elif c.change_type == ColumnChangeType.RENAMED and c.old_name:
+            relevant_names.add(c.old_name)
+        elif c.change_type == ColumnChangeType.TYPE_CHANGED:
+            relevant_names.add(c.name)
+
     for asset in assets:
         asset.owners = client.get_owners(asset.urn)
+        if relevant_names:
+            schema_fields = set(client.get_schema_field_names(asset.urn))
+            asset.consumes_columns = sorted(relevant_names & schema_fields)
     return {**state, "downstream_assets": assets}
 
 

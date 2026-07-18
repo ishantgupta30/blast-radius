@@ -164,8 +164,7 @@ class DataHubClient:
         query lineage($urn: String!, $input: LineageInput!) {
           dataset(urn: $urn) {
             lineage(input: $input) {
-              entities {
-                degree
+              relationships {
                 entity {
                   urn
                   type
@@ -182,7 +181,7 @@ class DataHubClient:
                 query,
                 {
                     "urn": urn,
-                    "input": {"direction": "DOWNSTREAM", "start": 0, "count": 50, "maxHops": max_hops},
+                    "input": {"direction": "DOWNSTREAM", "start": 0, "count": 50},
                 },
             )
         except MissingConfigError:
@@ -191,9 +190,9 @@ class DataHubClient:
             logger.warning("get_downstream_lineage failed (%s); returning empty result", exc)
             return []
 
-        entities = (data.get("dataset") or {}).get("lineage", {}).get("entities", [])
+        relationships = (data.get("dataset") or {}).get("lineage", {}).get("relationships", [])
         assets: list[DownstreamAsset] = []
-        for e in entities:
+        for e in relationships:
             entity = e["entity"]
             entity_type = str(entity.get("type", "dataset")).lower()
             name = entity.get("name") or (entity.get("title") or {}).get("name") or entity["urn"]
@@ -202,7 +201,7 @@ class DataHubClient:
                     urn=entity["urn"],
                     name=name,
                     asset_type=_ASSET_TYPE_BY_ENTITY_TYPE.get(entity_type, AssetType.TABLE),
-                    distance=e.get("degree", 1),
+                    distance=1,
                 )
             )
         return assets
@@ -216,6 +215,31 @@ class DataHubClient:
         """
         all_downstream = self.get_downstream_lineage(urn, max_hops=5)
         return [a for a in all_downstream if a.asset_type in (AssetType.ML_FEATURE, AssetType.ML_MODEL)]
+
+    def get_schema_field_names(self, urn: str) -> list[str]:
+        """Return the field/column names in `urn`'s current schema.
+
+        Used as a heuristic for column-level impact when fine-grained
+        (column-to-column) lineage hasn't been ingested for a source: if a
+        downstream asset's own schema contains a field with the same name
+        as a changed upstream column, we treat it as a plausible consumer.
+        """
+        query = """
+        query schemaFields($urn: String!) {
+          dataset(urn: $urn) {
+            schemaMetadata { fields { fieldPath } }
+          }
+        }
+        """
+        try:
+            data = self._graphql(query, {"urn": urn})
+        except MissingConfigError:
+            raise
+        except Exception as exc:  # pragma: no cover
+            logger.warning("get_schema_field_names failed (%s); returning empty list", exc)
+            return []
+        fields = (data.get("dataset") or {}).get("schemaMetadata", {}) or {}
+        return [f["fieldPath"] for f in (fields.get("fields") or [])]
 
     def get_owners(self, urn: str) -> list[str]:
         """Return owner usernames/emails for `urn` via DataHub's `ownership` aspect."""
@@ -268,17 +292,21 @@ class DataHubClient:
         parsed response, which DataHub echoes back including the entity URN,
         used by callers as write confirmation.
         """
+        import json as _json
+
         gms_url, token = self._require_creds()
         mcp = {
             "entityType": entity_urn.split(":")[2],
             "entityUrn": entity_urn,
             "changeType": "UPSERT",
             "aspectName": aspect_name,
-            "aspect": {"value": aspect, "contentType": "application/json"},
+            "aspect": {"value": _json.dumps(aspect), "contentType": "application/json"},
         }
+        headers = self._headers(token)
+        headers["X-RestLi-Protocol-Version"] = "2.0.0"
         resp = requests.post(
             f"{gms_url.rstrip('/')}/aspects?action=ingestProposal",
-            headers=self._headers(token),
+            headers=headers,
             json={"proposal": mcp},
             timeout=30,
         )
@@ -306,7 +334,17 @@ class DataHubClient:
             }
 
         tag_result = self._emit_mcp(urn, "globalTags", tag_aspect)
-        prop_result = self._emit_mcp(urn, "structuredProperties", prop_aspect)
+        try:
+            prop_result = self._emit_mcp(urn, "structuredProperties", prop_aspect)
+        except requests.exceptions.HTTPError as exc:
+            logger.warning(
+                "structuredProperties write failed for %s (%s); the structured "
+                "property type may not be registered in this DataHub instance. "
+                "Tag write-back still succeeded.",
+                urn,
+                exc,
+            )
+            prop_result = {"entity_urn": urn, "aspect_name": "structuredProperties", "error": str(exc)}
         return {"tag": tag_result, "structured_property": prop_result}
 
     def add_institutional_memory(self, urn: str, url: str, description: str) -> dict[str, Any]:
